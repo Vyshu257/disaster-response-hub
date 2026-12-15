@@ -1,0 +1,13 @@
+from,to,minutes,blocked
+Anantapur Urban,J1,10,0
+Anantapur Urban,J2,14,0
+Tadipatri,J1,8,0
+Tadipatri,J2,9,0
+Guntakal,J2,12,0
+Guntakal,J1,15,0
+Kurnool Urban,J2,11,0
+Kurnool Urban,J1,16,0
+J1,Community Hall A,12,0
+J2,School Shelter B,10,0
+J2,Relief Centre C,13,0
+J1,J2,6,0
