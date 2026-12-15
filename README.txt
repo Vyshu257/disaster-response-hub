@@ -1,17 +1,60 @@
-# UC-077 redesigned demo project
+Demo project
+# Disaster Response Hub 🌍
 
-## Run in VS Code
-1. Extract this ZIP.
-2. Open the extracted `uc077_redesigned` folder in VS Code.
-3. Open Terminal > New Terminal.
-4. Run:
-   `python -m pip install -r requirements.txt`
-5. Run:
-   `python -m streamlit run app.py`
-6. Open the Local URL shown in the terminal (usually http://localhost:8501).
+### Smart Disaster Management and Resource Optimization
 
-## Included datasets
-The `datasets` folder contains rainfall, river-level, zones, shelters, warehouses and road-network CSV files. The app loads these automatically. Uploading a custom rainfall or river CSV is optional.
+## 📌 About the Project
+Disaster Response Hub is a web-based disaster management platform designed to support disaster risk assessment, resource allocation, shelter management, and evacuation planning.
 
-## Important data note
-All included records are synthetic demonstration data, not official or live observations. Do not use this prototype for real emergency decisions. Replace the sample data and thresholds with verified authoritative information before any operational use.
+It uses uploaded disaster-related datasets to analyze risk levels and supports optimization using classical algorithms and Quantum Approximate Optimization Algorithm (QAOA).
+
+## 🎯 Objectives
+- Assess disaster risks using available datasets.
+- Identify affected areas and support decision-making.
+- Optimize relief resource allocation.
+- Recommend suitable shelters for evacuation.
+- Compare classical optimization with QAOA.
+
+## ✨ Key Features
+- Disaster management dashboard.
+- Rainfall and river-level data analysis.
+- Hazard risk assessment.
+- Resource allocation optimization.
+- Shelter management and mapping.
+- Evacuation planning.
+- Incident records and reports.
+- QAOA and exact solver comparison.
+
+## 🛠️ Technologies Used
+- Python
+- Streamlit
+- Pandas and NumPy
+- SciPy
+- NetworkX
+- Qiskit
+- Folium
+
+## ⚛️ Quantum Optimization
+The project uses QAOA to explore optimization solutions and compares its results with an exact classical solver.
+
+**Note:** QAOA is simulated using Qiskit's Statevector simulator on a classical computer. The project does not currently run on quantum hardware.
+
+## ▶️ How to Run Locally
+
+1. Clone this repository:
+   `git clone YOUR_GITHUB_REPOSITORY_URL`
+
+2. Install dependencies:
+   `pip install -r requirements.txt`
+
+3. Run the application:
+   `streamlit run app.py`
+
+## 📊 Project Status
+Academic research prototype developed for disaster management and resource optimization.
+
+## ⚠️ Disclaimer
+This project is a research prototype. Its outputs should not be used as the sole basis for real-world emergency decisions. Use verified official data and consult disaster-management authorities.
+
+## 👩‍💻 Contributors
+Developed as an academic team project.
