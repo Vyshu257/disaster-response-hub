@@ -1,6 +1,6 @@
 Demo project
 # Disaster Response Hub 🌍
-
+URL:https://disaster-response-app-pxn8wjdga8prkrtokamxup.streamlit.app/
 ### Smart Disaster Management and Resource Optimization
 
 ## 📌 About the Project
@@ -42,7 +42,7 @@ The project uses QAOA to explore optimization solutions and compares its results
 ## ▶️ How to Run Locally
 
 1. Clone this repository:
-   `git clone YOUR_GITHUB_REPOSITORY_URL`
+   `https://disaster-response-app-pxn8wjdga8prkrtokamxup.streamlit.app/`
 
 2. Install dependencies:
    `pip install -r requirements.txt`
