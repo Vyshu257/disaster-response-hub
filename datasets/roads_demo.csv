@@ -1,13 +1,21 @@
-from,to,minutes,blocked
-Anantapur Urban,J1,10,0
-Anantapur Urban,J2,14,0
-Tadipatri,J1,8,0
-Tadipatri,J2,9,0
-Guntakal,J2,12,0
-Guntakal,J1,15,0
-Kurnool Urban,J2,11,0
-Kurnool Urban,J1,16,0
-J1,Community Hall A,12,0
-J2,School Shelter B,10,0
-J2,Relief Centre C,13,0
-J1,J2,6,0
+from,to,minutes,blocked,from_lat,from_lon,to_lat,to_lon
+Zone A - Raptadu,Junction 1,5,0,14.65,77.61,14.66,77.615
+Junction 1,Shelter 1 - Anantapur School,7,0,14.66,77.615,14.68,77.6
+Junction 1,Shelter 2 - Raptadu Community Hall,6,0,14.66,77.615,14.64,77.625
+Zone A - Raptadu,Junction 2,6,0,14.65,77.61,14.655,77.635
+Junction 2,Shelter 1 - Anantapur School,8,0,14.655,77.635,14.68,77.6
+Zone B - Bukkarayasamudram,Junction 3,5,0,14.7,77.57,14.705,77.575
+Junction 3,Shelter 3 - Bukkarayasamudram College,6,0,14.705,77.575,14.71,77.585
+Junction 3,Shelter 1 - Anantapur School,10,0,14.705,77.575,14.68,77.6
+Zone B - Bukkarayasamudram,Junction 4,7,0,14.7,77.57,14.675,77.59
+Junction 4,Shelter 2 - Raptadu Community Hall,12,0,14.675,77.59,14.64,77.625
+Zone C - Kakkalapalli,Junction 5,6,0,14.67,77.64,14.675,77.63
+Junction 5,Shelter 1 - Anantapur School,7,0,14.675,77.63,14.68,77.6
+Junction 5,Shelter 2 - Raptadu Community Hall,9,0,14.675,77.63,14.64,77.625
+Junction 5,Shelter 3 - Bukkarayasamudram College,11,0,14.675,77.63,14.71,77.585
+Zone D - Singanamala,Junction 6,7,0,14.73,77.62,14.72,77.6
+Junction 6,Shelter 3 - Bukkarayasamudram College,8,0,14.72,77.6,14.71,77.585
+Junction 6,Shelter 1 - Anantapur School,9,0,14.72,77.6,14.68,77.6
+Junction 2,Junction 5,5,0,14.655,77.635,14.675,77.63
+Junction 3,Junction 6,6,0,14.705,77.575,14.72,77.6
+Junction 1,Junction 4,8,0,14.66,77.615,14.675,77.59

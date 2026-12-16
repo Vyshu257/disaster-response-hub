@@ -199,6 +199,47 @@ def show_experiment(name, Q, const, labels, feasible):
             "It is not a live quantum computer."
         )
 
+        # Display the actual QUBO formulation passed to the QAOA solver.
+        st.markdown("### QUBO formulation")
+        st.latex(r"E(x) = x^T Q x + C, \\qquad x_i \\in \\{0,1\\}")
+        st.write(
+            "Each binary variable represents whether the corresponding "
+            "option is selected (1) or not selected (0). The Q matrix "
+            "contains the objective costs and penalty terms."
+        )
+        st.caption(
+            f"Decision variables: {len(labels)} • "
+            f"Q matrix size: {Q.shape[0]} × {Q.shape[1]} • "
+            f"Constant term C: {float(const):.4f}"
+        )
+        qubo_frame = pd.DataFrame(
+            np.asarray(Q, dtype=float),
+            index=[str(label) for label in labels],
+            columns=[str(label) for label in labels],
+        )
+        st.markdown("**QUBO matrix (actual values used by this run)**")
+        st.dataframe(
+            qubo_frame.style.format("{:.3f}"),
+            use_container_width=True,
+        )
+        with st.expander("Understand the QUBO variables and terms"):
+            variable_rows = pd.DataFrame({
+                "Binary variable": [f"x{i}" for i in range(len(labels))],
+                "Option": [str(label) for label in labels],
+                "Meaning": [
+                    f"1 = select {label}; 0 = do not select {label}"
+                    for label in labels
+                ],
+            })
+            st.dataframe(variable_rows, use_container_width=True, hide_index=True)
+            st.markdown(
+                "- **Diagonal entries:** individual selection costs and penalties.\n"
+                "- **Off-diagonal entries:** interaction penalties between pairs of choices.\n"
+                "- **Constant C:** fixed term added to the QUBO objective.\n"
+                "- **Goal:** find the binary combination with the lowest objective "
+                "while satisfying the selection constraint."
+            )
+
         p = st.slider(
             "QAOA layers", 1, 3, 1, key=f"{name}_p"
         )
@@ -678,20 +719,48 @@ elif page == "Resources":
     if st.button("Optimize resource allocation"):
         try:
             cost = distance_matrix(warehouses, zones) * 0.1
+            demand = zones["population"].astype(float).to_numpy() * kits_per_person
             allocation, unmet, total = core.transport_lp(
                 warehouses["stock"],
-                zones["population"] * kits_per_person,
+                demand,
                 cost,
                 zones["risk"],
             )
             out = pd.DataFrame(
                 allocation, index=warehouses["warehouse"], columns=zones["zone"]
             )
+            st.markdown("### Warehouse-to-zone allocation")
             st.dataframe(out, use_container_width=True)
-            a, b = st.columns(2)
+
+            allocated_by_zone = np.asarray(allocation, dtype=float).sum(axis=0)
+            unmet_by_zone = np.asarray(unmet, dtype=float)
+            demand_frame = pd.DataFrame({
+                "Zone": zones["zone"].astype(str).to_numpy(),
+                "Required kits": np.round(demand, 1),
+                "Allocated kits": np.round(allocated_by_zone, 1),
+                "Unmet demand (kits)": np.round(unmet_by_zone, 1),
+            })
+            demand_frame["Coverage (%)"] = np.where(
+                demand_frame["Required kits"] > 0,
+                np.round(
+                    demand_frame["Allocated kits"] /
+                    demand_frame["Required kits"] * 100, 1
+                ),
+                100.0,
+            )
+            st.markdown("### Demand fulfilment by zone")
+            st.dataframe(demand_frame, use_container_width=True, hide_index=True)
+
+            a, b, c = st.columns(3)
             a.metric("Estimated transport objective", f"{total:.2f}")
-            b.metric("Unmet demand (kits)", f"{sum(unmet):.1f}")
+            b.metric("Total unmet demand", f"{unmet_by_zone.sum():.1f} kits")
+            c.metric(
+                "Demand coverage",
+                f"{(allocated_by_zone.sum() / demand.sum() * 100):.1f}%"
+                if demand.sum() > 0 else "100.0%"
+            )
             results["resource_plan"] = out.reset_index()
+            results["resource_demand_summary"] = demand_frame
         except Exception as exc:
             st.error(f"Resource optimization failed: {exc}")
 
@@ -801,181 +870,234 @@ elif page == "Shelters":
 
 # ---------- Evacuation ----------
 
-
-
 elif page == "Evacuation":
-
-    st.subheader("Evacuation Map")
-
+    st.subheader("Evacuation route planner")
     st.caption(
-        "Map showing affected areas and available emergency shelters."
+        "The highlighted path follows the connected sample road segments in "
+        "roads_demo.csv. This is a demonstration network, not live Google Maps "
+        "navigation or an officially verified safe route."
     )
 
-    try:
-        zone_data = zones.copy()
-        shelter_data = shelters.copy()
-
-        # Validate required columns
-        required_zones = ["zone", "population", "risk", "lat", "lon"]
-        required_shelters = ["shelter", "capacity", "lat", "lon"]
-
-        if not all(col in zone_data.columns for col in required_zones):
-            st.error("Zone dataset is missing required columns.")
-
-        elif not all(col in shelter_data.columns for col in required_shelters):
-            st.error("Shelter dataset is missing required columns.")
-
-        else:
-            # Clean numeric values
-            for col in ["lat", "lon", "population", "risk"]:
-                zone_data[col] = pd.to_numeric(
-                    zone_data[col], errors="coerce"
-                )
-
-            for col in ["lat", "lon", "capacity"]:
-                shelter_data[col] = pd.to_numeric(
-                    shelter_data[col], errors="coerce"
-                )
-
-            zone_data = zone_data.dropna(
-                subset=["lat", "lon", "population", "risk"]
-            )
-
-            shelter_data = shelter_data.dropna(
-                subset=["lat", "lon", "capacity"]
-            )
-            # Recommended evacuation table
-            st.markdown("### Recommended Evacuation Plan")
-
-            plan = []
-
-            for _, row in zone_data.iterrows():
-
-                options = []
-
-                for _, shelter in shelter_data.iterrows():
-
-                    available_routes = core.routes(
-                    roads,
-                    row["zone"],
-                    shelter["shelter"],
-                    k=3
-                    )
-
-                    for path, minutes in available_routes:
-                        options.append({
-                        "shelter": shelter["shelter"],
-                        "path": path,
-                        "minutes": minutes
-                        })
-
-                options.sort(key=lambda x: x["minutes"])
-
-                best = options[0] if options else None
-
-                plan.append({
-                    "Zone": row["zone"],
-                    "Risk": row["risk"],
-                    "Population": row["population"],
-                    "Suggested Shelter": (
-                        best["shelter"] if best else "No route available"
-                        ),
-                    "Travel Time (min)": (
-                        round(best["minutes"], 2) if best else None
-                    )
-                })
-
-            route_frame = pd.DataFrame(plan)
-
-            st.dataframe(
-        route_frame,
-        use_container_width=True,
-        hide_index=True
+    required_road_cols = {
+        "from", "to", "minutes", "blocked",
+        "from_lat", "from_lon", "to_lat", "to_lon"
+    }
+    if not required_road_cols.issubset(roads.columns):
+        st.error(
+            "The roads dataset needs from, to, minutes, blocked, "
+            "from_lat, from_lon, to_lat and to_lon columns. "
+            "Replace roads_demo.csv with the updated file supplied with this app."
         )
+    elif zones.empty or shelters.empty:
+        st.warning("Zone or shelter dataset is empty.")
+    else:
+        try:
+            # Build a node-to-coordinate lookup from road segment endpoints.
+            node_coords = {}
+            for _, road in roads.iterrows():
+                node_coords[str(road["from"])] = (
+                    float(road["from_lat"]), float(road["from_lon"])
+                )
+                node_coords[str(road["to"])] = (
+                    float(road["to_lat"]), float(road["to_lon"])
+                )
 
-            results["evacuation_plan"] = route_frame
+            # Zone and shelter coordinates are authoritative for their named nodes.
+            for row in zones.itertuples(index=False):
+                node_coords[str(row.zone)] = (float(row.lat), float(row.lon))
+            for row in shelters.itertuples(index=False):
+                node_coords[str(row.shelter)] = (float(row.lat), float(row.lon))
 
-            if zone_data.empty or shelter_data.empty:
-                st.warning("No valid zone or shelter locations available.")
+            zone_names = zones["zone"].astype(str).tolist()
+            selected_zone = st.selectbox(
+                "Select affected zone", zone_names, key="evacuation_zone_choice"
+            )
+            selected_zone_row = zones[
+                zones["zone"].astype(str) == selected_zone
+            ].iloc[0]
 
+            options = []
+            for shelter_name in shelters["shelter"].astype(str):
+                for path, minutes in core.routes(
+                    roads, selected_zone, shelter_name, k=3
+                ):
+                    options.append({
+                        "shelter": shelter_name,
+                        "path": path,
+                        "minutes": float(minutes),
+                    })
+            options.sort(key=lambda item: item["minutes"])
+
+            if not options:
+                st.warning(
+                    "No connected route was found from this zone to the available shelters. "
+                    "Check that the road endpoints match the zone and shelter names."
+                )
             else:
-                # Map center
-                center = [
-                    zone_data["lat"].mean(),
-                    zone_data["lon"].mean()
-                ]
+                chosen = options[0]
+                st.markdown("### Recommended route")
+                c1, c2 = st.columns(2)
+                c1.metric("Suggested shelter", chosen["shelter"])
+                c2.metric("Sample travel time", f'{chosen["minutes"]:.1f} min')
+                st.write(" **Route:** " + " → ".join(chosen["path"]))
 
-                evacuation_map = folium.Map(
+                # Draw all available sample roads as muted lines.
+                center = [
+                    float(selected_zone_row["lat"]),
+                    float(selected_zone_row["lon"])
+                ]
+                route_map = folium.Map(
                     location=center,
-                    zoom_start=7,
+                    zoom_start=13,
                     tiles="OpenStreetMap",
                     control_scale=True
                 )
 
-                # Risk colour
-                def risk_colour(value):
-                    value = str(value).strip().lower()
+                for _, road in roads.iterrows():
+                    if int(road["blocked"]) == 0:
+                        folium.PolyLine(
+                            locations=[
+                                [float(road["from_lat"]), float(road["from_lon"])],
+                                [float(road["to_lat"]), float(road["to_lon"])]
+                            ],
+                            color="#7b8794",
+                            weight=4,
+                            opacity=0.55,
+                            tooltip=f'{road["from"]} → {road["to"]} | {road["minutes"]} min'
+                        ).add_to(route_map)
 
-                    if value in ["3", "severe", "high"]:
-                        return "red"
-                    elif value in ["2", "moderate", "medium"]:
-                        return "orange"
-                    return "green"
+                # Highlight the selected route by following each road segment.
+                for node_a, node_b in zip(chosen["path"], chosen["path"][1:]):
+                    edge = roads[
+                        (
+                            (roads["from"].astype(str) == str(node_a)) &
+                            (roads["to"].astype(str) == str(node_b))
+                        ) |
+                        (
+                            (roads["from"].astype(str) == str(node_b)) &
+                            (roads["to"].astype(str) == str(node_a))
+                        )
+                    ]
+                    if edge.empty:
+                        continue
+                    road = edge.iloc[0]
+                    if str(road["from"]) == str(node_a):
+                        coords = [
+                            [float(road["from_lat"]), float(road["from_lon"])],
+                            [float(road["to_lat"]), float(road["to_lon"])]
+                        ]
+                    else:
+                        coords = [
+                            [float(road["to_lat"]), float(road["to_lon"])],
+                            [float(road["from_lat"]), float(road["from_lon"])]
+                        ]
+                    folium.PolyLine(
+                        locations=coords,
+                        color="#1769ff",
+                        weight=8,
+                        opacity=0.95,
+                        tooltip=f"Selected route: {node_a} → {node_b}"
+                    ).add_to(route_map)
 
-                # Affected areas
-                for _, row in zone_data.iterrows():
-
+                # Show all affected zones and all shelters on the map.
+                for _, row in zones.iterrows():
                     folium.Marker(
-                        location=[row["lat"], row["lon"]],
+                        location=[float(row["lat"]), float(row["lon"])],
                         tooltip=str(row["zone"]),
                         popup=(
-                            f"<b>Affected Area:</b> {row['zone']}<br>"
-                            f"<b>Risk Level:</b> {row['risk']}<br>"
-                            f"<b>Population:</b> {row['population']}"
+                            f"<b>Affected zone:</b> {row['zone']}<br>"
+                            f"<b>Population:</b> {row['population']}<br>"
+                            f"<b>Risk priority:</b> {row['risk']}"
                         ),
-                        icon=folium.Icon(
-                            color=risk_colour(row["risk"]),
-                            icon="warning-sign",
-                            prefix="glyphicon"
-                        )
-                    ).add_to(evacuation_map)
+                        icon=folium.Icon(color="red", icon="warning-sign")
+                    ).add_to(route_map)
 
-                # Shelter locations
-                for _, row in shelter_data.iterrows():
-
+                for _, row in shelters.iterrows():
                     folium.Marker(
-                        location=[row["lat"], row["lon"]],
+                        location=[float(row["lat"]), float(row["lon"])],
                         tooltip=str(row["shelter"]),
                         popup=(
                             f"<b>Shelter:</b> {row['shelter']}<br>"
                             f"<b>Capacity:</b> {row['capacity']} people"
                         ),
-                        icon=folium.Icon(
-                            color="green",
-                            icon="home",
-                            prefix="fa"
-                        )
-                    ).add_to(evacuation_map)
+                        icon=folium.Icon(color="green", icon="home", prefix="fa")
+                    ).add_to(route_map)
 
-                # Fit map to all locations
-                all_coordinates = (
-                    zone_data[["lat", "lon"]].values.tolist()
-                    + shelter_data[["lat", "lon"]].values.tolist()
-                )
+                # Add small junction markers for road-network readability.
+                endpoint_nodes = set(roads["from"].astype(str)) | set(roads["to"].astype(str))
+                named_locations = set(zone_names) | set(shelters["shelter"].astype(str))
+                for node in sorted(endpoint_nodes - named_locations):
+                    if node in node_coords:
+                        folium.CircleMarker(
+                            location=node_coords[node],
+                            radius=3,
+                            color="#596579",
+                            fill=True,
+                            fill_opacity=0.8,
+                            tooltip=f"Road junction: {node}"
+                        ).add_to(route_map)
 
-                evacuation_map.fit_bounds(all_coordinates)
-
-                # Display map
+                all_road_coords = pd.concat([
+                    roads[["from_lat", "from_lon"]].rename(
+                        columns={"from_lat": "lat", "from_lon": "lon"}
+                    ),
+                    roads[["to_lat", "to_lon"]].rename(
+                        columns={"to_lat": "lat", "to_lon": "lon"}
+                    ),
+                ], ignore_index=True).dropna()
+                route_map.fit_bounds([
+                    [float(all_road_coords["lat"].min()), float(all_road_coords["lon"].min())],
+                    [float(all_road_coords["lat"].max()), float(all_road_coords["lon"].max())]
+                ])
                 st_folium(
-                    evacuation_map,
+                    route_map,
                     use_container_width=True,
-                    height=600,
-                    key="evacuation_map_only"
+                    height=620,
+                    key="evacuation_route_map"
                 )
 
-    except Exception as exc:
-        st.error(f"Evacuation map error: {exc}")
+                if len(options) > 1:
+                    st.markdown("### Alternative routes")
+                    alt_frame = pd.DataFrame([
+                        {
+                            "Destination shelter": item["shelter"],
+                            "Route": " → ".join(item["path"]),
+                            "Travel time (sample min)": round(item["minutes"], 1)
+                        }
+                        for item in options[1:4]
+                    ])
+                    st.dataframe(
+                        alt_frame, use_container_width=True, hide_index=True
+                    )
 
+            # Keep the summary for every zone in the report.
+            plan = []
+            for _, zone_row in zones.sort_values(
+                "risk", ascending=False
+            ).iterrows():
+                all_options = []
+                for shelter_name in shelters["shelter"].astype(str):
+                    for path, minutes in core.routes(
+                        roads, str(zone_row["zone"]), shelter_name, k=1
+                    ):
+                        all_options.append((path, float(minutes), shelter_name))
+                all_options.sort(key=lambda item: item[1])
+                best = all_options[0] if all_options else None
+                plan.append({
+                    "Zone": zone_row["zone"],
+                    "Priority": zone_row["risk"],
+                    "Population": zone_row["population"],
+                    "Suggested shelter": best[2] if best else "No route",
+                    "Route": " → ".join(best[0]) if best else "No route in network",
+                    "Travel time (sample min)": round(best[1], 1) if best else None
+                })
+            route_summary = pd.DataFrame(plan)
+            st.markdown("### Route summary for all zones")
+            st.dataframe(route_summary, use_container_width=True, hide_index=True)
+            results["evacuation_plan"] = route_summary
+
+        except Exception as exc:
+            st.error(f"Evacuation route map error: {exc}")
 
 
 # ---------- Incident register ----------

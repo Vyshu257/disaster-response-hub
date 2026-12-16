@@ -4,5 +4,3 @@ pandas
 networkx
 scipy
 qiskit
-folium
-streamlit-folium

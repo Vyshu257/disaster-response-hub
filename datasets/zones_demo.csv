@@ -1,5 +1,5 @@
-zone,population,risk,lat,lon
-Anantapur Urban,400,3,14.6819,77.6006
-Tadipatri,300,2,14.9081,78.01
-Guntakal,250,1,15.1674,77.3736
-Kurnool Urban,350,2,15.8281,78.0373
+zone,district,population,risk,lat,lon
+Zone A - Raptadu,Anantapur,1800,4,14.65,77.61
+Zone B - Bukkarayasamudram,Anantapur,1450,3,14.7,77.57
+Zone C - Kakkalapalli,Anantapur,1200,5,14.67,77.64
+Zone D - Singanamala,Anantapur,950,2,14.73,77.62
